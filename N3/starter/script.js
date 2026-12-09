@@ -10,7 +10,63 @@ const currentSample = 'Báo cáo tuần đến 11/12/2026\r\nTổng số việc:
 //   Đầu vào: saved - nội dung bản lưu; current - báo cáo vừa chạy (chuỗi nhiều dòng).
 //   Đầu ra:  { same, firstDiff, missing, extra } theo quy tắc trong đề.
 function compareReport(saved, current) {
-  throw new Error('Chưa làm: compareReport');
+  const normalize = text => {
+    const lines = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split('\n');
+    while (lines.length > 0 && lines[lines.length - 1] === '') {
+      lines.pop();
+    }
+    return lines;
+  };
+
+  const savedLines = normalize(saved);
+  const currentLines = normalize(current);
+
+  let firstDiff = null;
+  const sharedLength = Math.min(savedLines.length, currentLines.length);
+  for (let i = 0; i < sharedLength; i += 1) {
+    if (savedLines[i] !== currentLines[i]) {
+      firstDiff = i + 1;
+      break;
+    }
+  }
+  if (firstDiff === null && savedLines.length !== currentLines.length) {
+    firstDiff = sharedLength + 1;
+  }
+
+  const currentCounts = new Map();
+  for (const line of currentLines) {
+    currentCounts.set(line, (currentCounts.get(line) || 0) + 1);
+  }
+  const missing = [];
+  for (const line of savedLines) {
+    const count = currentCounts.get(line) || 0;
+    if (count === 0) {
+      missing.push(line);
+    } else {
+      currentCounts.set(line, count - 1);
+    }
+  }
+
+  const savedCounts = new Map();
+  for (const line of savedLines) {
+    savedCounts.set(line, (savedCounts.get(line) || 0) + 1);
+  }
+  const extra = [];
+  for (const line of currentLines) {
+    const count = savedCounts.get(line) || 0;
+    if (count === 0) {
+      extra.push(line);
+    } else {
+      savedCounts.set(line, count - 1);
+    }
+  }
+
+  return {
+    same: firstDiff === null,
+    firstDiff,
+    missing,
+    extra
+  };
 }
 
 module.exports = { savedSample, currentSample, compareReport };
